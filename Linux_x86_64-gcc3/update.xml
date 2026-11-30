@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
   <updates>
-    <update type="minor" displayVersion="159.0.1@12.21.1" appVersion="159.0.1" platformVersion="159.0.1" buildID="20261104141051" appVersion2="12.21.1" buildID2="01a1a6e5-6458-722a-bf67-3459815b4a0f">
-      <patch type="complete" URL="https://github.com/MatiX221/Floorp/releases/download/update-12.21.1/update-linux-x86_64.mar" hashFunction="sha512" hashValue="83589a8eff2d20db158de15a998c9bde7908157d9d12860e90782d26cba292c3a4cf0ea5839e00fe1a470e4937e371b8c8a5a4d07cb43de2756895561cb0b16c" size="108476352"/>
+    <update type="minor" displayVersion="161.0@12.21.3" appVersion="161.0" platformVersion="161.0" buildID="20261130132209" appVersion2="12.21.3" buildID2="01a22c9d-d7f8-76b6-9dfb-72c6b3ad5ab0">
+      <patch type="complete" URL="https://github.com/MatiX221/Floorp/releases/download/update-12.21.3/update-linux-x86_64.mar" hashFunction="sha512" hashValue="14ad7bf2a0b138026371770bd0c39de5c93810318f9a28fde72be2ca1e42bb32e9631519b7ad8ef633df1d852b483764d75c44ace9384ee8fd03ba555f3c103c" size="114552372"/>
     </update>
   </updates>
