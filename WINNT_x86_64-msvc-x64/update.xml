@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
   <updates>
-    <update type="minor" displayVersion="161.0@12.21.4" appVersion="161.0" platformVersion="161.0" buildID="20261204100637" appVersion2="12.21.4" buildID2="01a24084-741e-74d8-b8ce-2d420c5dc48c">
-      <patch type="complete" URL="https://github.com/MatiX221/Floorp/releases/download/update-12.21.4/update-windows-x86_64.mar" hashFunction="sha512" hashValue="71e5307e0042b094f5c9d4f2e3f14e8dc8fdd604ab0dc67cbb3bea80f7486919db63056cafbb93db9e948a893636e4d4940b105909317d89a97d4019b2612a23" size="130856735"/>
+    <update type="minor" displayVersion="162.0@12.21.5" appVersion="162.0" platformVersion="162.0" buildID="20261209111341" appVersion2="12.21.5" buildID2="01a25a81-b746-7359-b032-8790ea74903e">
+      <patch type="complete" URL="https://github.com/MatiX221/Floorp/releases/download/update-12.21.5/update-windows-x86_64.mar" hashFunction="sha512" hashValue="7d1b6a3cd8bb7cb2f15ec430a46f3faa45ba34576057d948eac58f828ef863720bbac6bf31526503f7a59fddb39dc1acc90531c638dde45da4177be86c8fb749" size="133633540"/>
     </update>
   </updates>
