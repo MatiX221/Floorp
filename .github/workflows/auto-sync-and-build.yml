@@ -109,18 +109,21 @@ jobs:
           if [ -z "$MISSING" ]; then
             echo "✅ All required artifacts for Windows, Linux x64, and Linux ARM64 exist. Skipping mirror."
           else
-            echo "⬇️ Assets missing or incomplete on fork. Downloading $RUNTIME_TAG assets from upstream..."
+            echo "⬇️ Assets missing or incomplete on fork. Downloading missing $RUNTIME_TAG assets from upstream in parallel..."
             mkdir -p /tmp/runtime-assets && cd /tmp/runtime-assets
 
-            for FILE in "${REQUIRED[@]}"; do
-              gh release download "$RUNTIME_TAG" --repo Floorp-Projects/Floorp-Runtime --pattern "$FILE" --clobber || true
-            done
+            printf '%s\n' "$MISSING" | xargs -r -P 4 -I{} \
+              gh release download "$RUNTIME_TAG" --repo Floorp-Projects/Floorp-Runtime --pattern "{}" --clobber || true
 
             echo "⬆️ Uploading assets to MatiX221/Floorp-Runtime..."
             if ! gh release view "$RUNTIME_TAG" --repo MatiX221/Floorp-Runtime > /dev/null 2>&1; then
               gh release create "$RUNTIME_TAG" --repo MatiX221/Floorp-Runtime --title "$RUNTIME_TAG" --notes "Mirrored from upstream Floorp-Runtime"
             fi
-            gh release upload "$RUNTIME_TAG" --repo MatiX221/Floorp-Runtime *.zip *.tar.xz --clobber || true
+            shopt -s nullglob
+            ASSETS=(*.zip *.tar.xz)
+            if [ "${#ASSETS[@]}" -gt 0 ]; then
+              gh release upload "$RUNTIME_TAG" --repo MatiX221/Floorp-Runtime "${ASSETS[@]}" --clobber || true
+            fi
 
             MISSING=$(missing_assets)
             if [ -n "$MISSING" ]; then
@@ -135,13 +138,19 @@ jobs:
       - name: Sync main to upstream (Stable Release)
         if: steps.check-releases.outputs.changed == 'true'
         run: |
+          FLOORP_TAG="${{ steps.check-releases.outputs.floorp_tag }}"
           git remote add upstream https://github.com/Floorp-Projects/Floorp.git
-          git fetch upstream --tags
+          git fetch upstream --no-tags "refs/tags/${FLOORP_TAG}:refs/tags/${FLOORP_TAG}"
           git checkout main
-          git reset --hard "${{ steps.check-releases.outputs.floorp_tag }}"
+          git reset --hard "${FLOORP_TAG}"
           git checkout origin/main -- .github/workflows/auto-sync-and-build.yml .github/workflows/publish-update.yml
-          echo "${{ steps.check-releases.outputs.floorp_tag }}" > .last-floorp-release
-          git add .github/workflows/auto-sync-and-build.yml .github/workflows/publish-update.yml .last-floorp-release
+          find .github/workflows -maxdepth 1 -type f \( -name '*.yml' -o -name '*.yaml' \) \
+            ! -name 'auto-sync-and-build.yml' \
+            ! -name 'publish-update.yml' \
+            ! -name 'package.yml' \
+            -delete
+          echo "${FLOORP_TAG}" > .last-floorp-release
+          git add -A .github/workflows .last-floorp-release
           git commit -m "Sync to Floorp ${{ steps.check-releases.outputs.floorp_tag }} & Runtime ${{ steps.check-releases.outputs.runtime_tag }} [skip ci]" --allow-empty
           git remote set-url origin https://x-access-token:${{ secrets.RUNTIME_REPO_TOKEN }}@github.com/${{ github.repository }}.git
           git push origin main --force
