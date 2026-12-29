@@ -69,6 +69,10 @@ on:
         type: string
         default: ""
         required: false
+      floorp_ref:
+        type: string
+        default: ""
+        required: false
       skip_signing:
         type: boolean
         required: false
@@ -138,6 +142,10 @@ on:
         default: ""
         required: false
       floorp_head_sha:
+        type: string
+        default: ""
+        required: false
+      floorp_ref:
         type: string
         default: ""
         required: false
@@ -402,7 +410,7 @@ jobs:
           RUNTIME_ARTIFACT_DIGEST: ${{ inputs.runtime_artifact_digest }}
           FLOORP_HEAD_SHA: ${{ inputs.floorp_head_sha }}
           FLOORP_REPOSITORY: ${{ github.repository }}
-          CURRENT_FLOORP_SHA: ${{ github.sha }}
+          CURRENT_FLOORP_SHA: ${{ inputs.floorp_ref || github.sha }}
           CURRENT_FLOORP_REF: ${{ github.ref }}
           FLOORP_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         with:

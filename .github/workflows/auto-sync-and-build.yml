@@ -22,6 +22,9 @@ concurrency:
 jobs:
   sync-and-build:
     runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.check-releases.outputs.changed }}
+      build_sha: ${{ steps.rebase.outputs.build_sha }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -144,6 +147,39 @@ jobs:
           git checkout main
           git reset --hard "${FLOORP_TAG}"
           git checkout origin/main -- .github/workflows/auto-sync-and-build.yml .github/workflows/publish-update.yml
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path(".github/workflows/package.yml")
+          text = p.read_text(encoding="utf-8")
+          old_input = (
+              "      floorp_head_sha:\n"
+              "        type: string\n"
+              '        default: ""\n'
+              "        required: false\n"
+              "      skip_signing:"
+          )
+          new_input = (
+              "      floorp_head_sha:\n"
+              "        type: string\n"
+              '        default: ""\n'
+              "        required: false\n"
+              "      floorp_ref:\n"
+              "        type: string\n"
+              '        default: ""\n'
+              "        required: false\n"
+              "      skip_signing:"
+          )
+          if "      floorp_ref:" not in text:
+              assert text.count(old_input) >= 1, "Could not locate floorp_head_sha block in package.yml"
+              text = text.replace(old_input, new_input)
+          old_sha = "CURRENT_FLOORP_SHA: ${{ github.sha }}"
+          new_sha = "CURRENT_FLOORP_SHA: ${{ inputs.floorp_ref || github.sha }}"
+          if old_sha in text:
+              assert text.count(old_sha) == 1, "Unexpected multiple CURRENT_FLOORP_SHA lines in package.yml"
+              text = text.replace(old_sha, new_sha, 1)
+          p.write_text(text, encoding="utf-8")
+          PY
           find .github/workflows -maxdepth 1 -type f \( -name '*.yml' -o -name '*.yaml' \) \
             ! -name 'auto-sync-and-build.yml' \
             ! -name 'publish-update.yml' \
@@ -163,6 +199,7 @@ jobs:
           git checkout -B auto-build origin/my-custom
           if git rebase main; then
             echo "success=true" >> "$GITHUB_OUTPUT"
+            echo "build_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
             git push origin auto-build --force
           else
             git rebase --abort
@@ -177,35 +214,32 @@ jobs:
             "${{ secrets.DISCORD_WEBHOOK_URL }}"
           exit 1
 
-      - name: Trigger Package workflows
-        if: steps.rebase.outputs.success == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.RUNTIME_REPO_TOKEN }}
-        run: |
-          echo "Triggering Windows x64 build..."
-          gh workflow run "(A) 📦️ Package" \
-            --repo ${{ github.repository }} \
-            --ref auto-build \
-            -f platform=Windows-x64 \
-            -f skip_signing=true
-
-          echo "Triggering Linux x64 build..."
-          gh workflow run "(A) 📦️ Package" \
-            --repo ${{ github.repository }} \
-            --ref auto-build \
-            -f platform=Linux-x64 \
-            -f skip_signing=true
-
-          echo "Triggering Linux ARM64 build..."
-          gh workflow run "(A) 📦️ Package" \
-            --repo ${{ github.repository }} \
-            --ref auto-build \
-            -f platform=Linux-aarch64 \
-            -f skip_signing=true
-
       - name: Notify Discord of general workflow failure
         if: failure() && steps.rebase.outputs.success != 'false'
         run: |
           curl -H "Content-Type: application/json" \
             -d '{"content": "@everyone ❌ **Workflow Failed!** The `Sync upstream, rebase, and build` job encountered an error. Check the logs: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"}' \
             "${{ secrets.DISCORD_WEBHOOK_URL }}"
+
+  package:
+    needs: sync-and-build
+    if: needs.sync-and-build.outputs.changed == 'true' && needs.sync-and-build.outputs.build_sha != ''
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          - Windows-x64
+          - Linux-x64
+          - Linux-aarch64
+    uses: ./.github/workflows/package.yml
+    with:
+      platform: ${{ matrix.platform }}
+      skip_signing: true
+      provenance_mode: legacy
+      floorp_ref: ${{ needs.sync-and-build.outputs.build_sha }}
+    secrets: inherit
+
+  publish:
+    needs: package
+    uses: ./.github/workflows/publish-update.yml
+    secrets: inherit

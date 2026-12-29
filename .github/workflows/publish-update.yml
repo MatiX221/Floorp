@@ -1,10 +1,16 @@
 name: Publish self-hosted update
 
 on:
-  workflow_run:
-    workflows: ["(A) 📦️ Package"]
-    types: [completed]
+  workflow_call:
+    secrets:
+      GITEA_TOKEN:
+        required: false
   workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Workflow run ID to download artifacts from"
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -14,41 +20,40 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - name: Determine Run IDs and Wait for all platforms
-        id: check
+      - name: Download MAR artifacts (current run)
+        if: github.event_name == 'workflow_call'
+        uses: actions/download-artifact@v4
+        with:
+          path: /tmp/artifacts
+          pattern: "*mar-full-unsigned*"
+
+      - name: Download Windows unsigned binary (current run)
+        if: github.event_name == 'workflow_call'
+        uses: actions/download-artifact@v4
+        with:
+          path: /tmp/artifacts
+          pattern: "*unsigned-binary*"
+
+      - name: Download installer artifacts (current run)
+        if: github.event_name == 'workflow_call'
+        uses: actions/download-artifact@v4
+        with:
+          path: /tmp/artifacts
+          pattern: "*installer-unsigned*"
+
+      - name: Download artifacts (manual dispatch)
+        if: github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          RUNS_JSON=$(gh run list --repo ${{ github.repository }} --workflow="(A) 📦️ Package" --branch="auto-build" --limit=3 --json databaseId,status,conclusion)
-
-          RUN_COUNT=$(echo "$RUNS_JSON" | jq length)
-          if [ "$RUN_COUNT" -lt 3 ]; then
-            echo "Waiting for Windows x64, Linux x64, and Linux aarch64 runs to appear..."
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          FAILED_OR_PENDING=$(echo "$RUNS_JSON" | jq '[.[] | select(.status != "completed" or .conclusion != "success")] | length')
-          if [ "$FAILED_OR_PENDING" -gt 0 ]; then
-            echo "A platform is still building (or failed). Waiting for all 3 to succeed."
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          echo "ready=true" >> "$GITHUB_OUTPUT"
-
-          RUN_ID_1=$(echo "$RUNS_JSON" | jq -r '.[0].databaseId')
-          RUN_ID_2=$(echo "$RUNS_JSON" | jq -r '.[1].databaseId')
-          RUN_ID_3=$(echo "$RUNS_JSON" | jq -r '.[2].databaseId')
-
-          echo "All workflows succeeded! Downloading artifacts..."
           mkdir -p /tmp/artifacts && cd /tmp/artifacts
+          gh run download "${{ inputs.run_id }}" --repo ${{ github.repository }} --pattern "*mar-full-unsigned*" || true
+          gh run download "${{ inputs.run_id }}" --repo ${{ github.repository }} --pattern "*unsigned-binary*" || true
+          gh run download "${{ inputs.run_id }}" --repo ${{ github.repository }} --pattern "*installer-unsigned*" || true
 
-          for ID in $RUN_ID_1 $RUN_ID_2 $RUN_ID_3; do
-            gh run download $ID --repo ${{ github.repository }} --pattern "*mar-full-unsigned*" || true
-            gh run download $ID --repo ${{ github.repository }} --pattern "*unsigned-binary*" || true
-            gh run download $ID --repo ${{ github.repository }} --pattern "*installer-unsigned*" || true
-          done
+      - name: Extract downloaded archives
+        run: |
+          mkdir -p /tmp/artifacts && cd /tmp/artifacts
 
           find . -iname "*.zip" | while read -r zip_file; do
             dir="$(dirname "$zip_file")/extracted_$(basename "$zip_file" .zip)"
@@ -63,7 +68,6 @@ jobs:
           done
 
       - name: Generate update.xml and Publish Artifacts
-        if: steps.check.outputs.ready == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -201,7 +205,6 @@ jobs:
           fi
 
       - name: Trigger Arch & NixOS Package Build (Push to Gitea)
-        if: steps.check.outputs.ready == 'true'
         env:
           GITEA_TOKEN: ${{ secrets.GITEA_TOKEN }}
         run: |
