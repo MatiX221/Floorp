@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
   <updates>
-    <update type="minor" displayVersion="162.0.1@12.21.6" appVersion="162.0.1" platformVersion="162.0.1" buildID="20261217125932" appVersion2="12.21.6" buildID2="01a28415-7d35-767a-82e0-5d3d0980e759">
-      <patch type="complete" URL="https://github.com/MatiX221/Floorp/releases/download/update-12.21.6/update-linux-aarch64.mar" hashFunction="sha512" hashValue="6ab17ab1f16d1131a20ea446fc3ba06b73ad57f3b3bc38665af20eb74a81f5999d4e704028235bb9c035d4d0d2d162b468414fc098f4e2abb548dee4281d7351" size="106499958"/>
+    <update type="minor" displayVersion="12.21.6@162.0.1" appVersion="162.0.1" platformVersion="162.0.1" buildID="20261216170733" appVersion2="12.21.6" buildID2="01a2c313-1a26-738b-89f7-3bc1de87c375">
+      <patch type="complete" URL="https://github.com/MatiX221/Floorp/releases/download/update-12.21.6/update-linux-aarch64.mar" hashFunction="sha512" hashValue="9573048e7061e766f5169d29203b7b5eda3358d3e637fe45968aa6636095346ba8ae8dcfa954ad5f3935a885d517dab82c1d553f353a578ad3500f2180805e01" size="106512246"/>
     </update>
   </updates>
